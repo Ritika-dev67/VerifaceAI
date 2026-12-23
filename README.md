@@ -22,9 +22,8 @@ Deep Learning
 
 Computer Vision
 
-ResNeXt
+ResNet18
 
-LSTM
 
 How It Works
 
