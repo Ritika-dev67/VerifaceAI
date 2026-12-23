@@ -1,19 +1,20 @@
+
+# video_predictor.py
+
+from pathlib import Path
+
 import cv2
 import torch
 import torch.nn as nn
-
 from PIL import Image
-from torchvision import transforms, models
+from torchvision import models, transforms
 
+BASE_DIR = Path(__file__).resolve().parent
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-device = torch.device(
-    "cuda" if torch.cuda.is_available() else "cpu"
-)
+CLASSES = ["fake", "real"]
 
-classes = ["fake", "real"]
-
-
-transform = transforms.Compose([
+video_transform = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),
     transforms.Normalize(
@@ -23,127 +24,92 @@ transform = transforms.Compose([
 ])
 
 
-model = models.resnet18(weights=None)
+def load_video_model():
+    model = models.resnet18(weights=None)
+    model.fc = nn.Linear(model.fc.in_features, 2)
 
-model.fc = nn.Linear(
-    model.fc.in_features,
-    2
-)
+    checkpoint_path = BASE_DIR / "video_model.pth"
 
-model.load_state_dict(
-    torch.load(
-        "video_model.pth",
-        map_location=device
+    state_dict = torch.load(
+        checkpoint_path,
+        map_location=DEVICE,
+        weights_only=True
     )
-)
 
-model = model.to(device)
-model.eval()
+    model.load_state_dict(state_dict)
+    model.to(DEVICE)
+    model.eval()
+
+    return model
+
+
+video_model = load_video_model()
 
 
 def predict_video(video_path):
-
-    cap = cv2.VideoCapture(video_path)
+    cap = cv2.VideoCapture(str(video_path))
 
     if not cap.isOpened():
-        return {
-            "error": "Could not open video"
-        }
+        raise ValueError("Could not open the uploaded video.")
 
-    total_frames = int(
-        cap.get(cv2.CAP_PROP_FRAME_COUNT)
-    )
+    total_video_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
+    probability_sum = torch.zeros(2)
     frame_predictions = []
-    confidences = []
-
     frame_number = 0
 
-    while True:
+    try:
+        while True:
+            success, frame = cap.read()
 
-        success, frame = cap.read()
+            if not success:
+                break
 
-        if not success:
-            break
-
-        # Analyze every 10th frame
-        if frame_number % 10 == 0:
-
-            frame_rgb = cv2.cvtColor(
-                frame,
-                cv2.COLOR_BGR2RGB
-            )
-
-            image = Image.fromarray(
-                frame_rgb
-            )
-
-            image = transform(image).unsqueeze(0)
-
-            image = image.to(device)
-
-            with torch.no_grad():
-
-                output = model(image)
-
-                probabilities = torch.softmax(
-                    output,
-                    dim=1
+            # Analyze every 10th frame
+            if frame_number % 10 == 0:
+                frame_rgb = cv2.cvtColor(
+                    frame, cv2.COLOR_BGR2RGB
                 )
 
-                confidence, prediction = torch.max(
-                    probabilities,
-                    1
+                image = Image.fromarray(frame_rgb)
+                image_tensor = (
+                    video_transform(image)
+                    .unsqueeze(0)
+                    .to(DEVICE)
                 )
 
-            frame_predictions.append(
-                prediction.item()
-            )
+                with torch.inference_mode():
+                    outputs = video_model(image_tensor)
+                    probabilities = torch.softmax(outputs, dim=1)
 
-            confidences.append(
-                confidence.item()
-            )
+                probability_sum += probabilities[0].cpu()
 
-        frame_number += 1
+                predicted_index = probabilities.argmax(dim=1).item()
+                frame_predictions.append(predicted_index)
 
-    cap.release()
+            frame_number += 1
+
+    finally:
+        cap.release()
 
     if not frame_predictions:
+        raise ValueError("No video frames could be analyzed.")
 
-        return {
-            "error": "No frames could be processed"
-        }
+    average_probabilities = probability_sum / len(frame_predictions)
 
-    fake_count = frame_predictions.count(0)
-    real_count = frame_predictions.count(1)
+    final_index = average_probabilities.argmax().item()
+    prediction = CLASSES[final_index].upper()
 
-    if fake_count > real_count:
-        final_prediction = "FAKE"
-    else:
-        final_prediction = "REAL"
+    confidence = average_probabilities[final_index].item() * 100
 
-    average_confidence = (
-        sum(confidences) /
-        len(confidences)
-    ) * 100
+    fake_frames = frame_predictions.count(0)
+    real_frames = frame_predictions.count(1)
 
     return {
-        "prediction": final_prediction,
-        "confidence": round(
-            average_confidence,
-            2
-        ),
-        "fake_frames": fake_count,
-        "real_frames": real_count,
+        "prediction": prediction,
+        "confidence": round(confidence, 2),
+        "fake_frames": fake_frames,
+        "real_frames": real_frames,
         "total_analyzed_frames": len(frame_predictions),
-        "total_video_frames": total_frames
+        "total_video_frames": total_video_frames
     }
-if __name__ == "__main__":
-
-    video_path = input(
-        "Enter video path: "
-    )
-
-    result = predict_video(video_path)
-
-    print(result)

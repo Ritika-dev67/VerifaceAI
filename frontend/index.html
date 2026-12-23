@@ -1,24 +1,76 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <title>FaceVerce</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RealSight— Media Authenticity Scanner</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <h1>FaceVerce</h1>
-
-   <input type="file" id="imageInput" accept="image/*">
-   <button onclick="predictImage()">Predict Image</button>
-
-   <input type="file" id="videoInput" accept="video/*">
-   <button onclick="predictVideo()">Predict Video</button>
-
-   <div id="result"></div>
-
-    <script src="script.js"></script>
-
+<header>
+  <div class="brand"><div class="logo">V</div>RealSight</div>
+  <nav><a href="#scanner">Scanner</a><a href="#how-it-works">How it works</a><a href="#about">About</a></nav>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+<main>
+  <div class="eyebrow">Deep learning · Media forensics</div>
+  <h1>Is it <em>real</em> or<br>AI-generated?</h1>
+  <p class="intro">Scan an image or video to inspect its authenticity. VeriFace AI is designed to help identify synthetic and manipulated media using deep-learning-based detection.</p>
+  <div class="metrics">
+    <div class="metric"><div class="metric-icon">⌁</div><div><b>IMAGE + VIDEO</b><br>Supported formats</div></div>
+    <div class="metric"><div class="metric-icon">◉</div><div><b>AI ANALYSIS</b><br>Deep learning workflow</div></div>
+    <div class="metric"><div class="metric-icon">▤</div><div><b>CONFIDENCE</b><br>Prediction score</div></div>
+  </div>
+  <section class="workspace" id="scanner">
+    <div class="card">
+      <div class="card-head"><h2>Upload media</h2><span class="step">01 / INPUT</span></div>
+      <div class="upload-area" id="dropArea">
+        <div class="upload-icon">↥</div>
+        <div class="preview-wrap" id="previewWrap"></div>
+        <h3 id="uploadTitle">Drop your file here</h3>
+        <p id="uploadText">Choose an image or video to begin authenticity analysis.</p>
+        <button class="choose" id="chooseBtn">Browse files</button>
+        <input id="fileInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
+        <div class="file-note">JPG · PNG · WEBP · MP4 · MOV · WEBM</div>
+      </div>
+      <div class="file-row" id="fileRow"><span id="fileName"></span><button id="removeBtn">Remove ✕</button></div>
+      <button class="analyze" id="analyzeBtn" disabled>Run authenticity scan&nbsp; →</button>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Detection report</h2><span class="step">02 / RESULT</span></div>
+      <div class="right-content">
+        <div class="empty-state" id="emptyState">
+          <div class="scan-art">⌕</div>
+          <h3>Awaiting media input</h3>
+          <p>Your detection report will appear here after you upload and scan a file.</p>
+        </div>
+        <div class="result" id="result">
+          <div class="result-top">
+            <div class="result-symbol" id="resultSymbol"></div>
+            <div><div class="result-label" id="resultLabel">AI-generated</div><div class="result-sub" id="resultSub">Analysis complete · Demo output</div></div>
+          </div>
+          <div class="confidence">
+            <div class="conf-head"><span>Prediction confidence</span><strong id="confidenceValue">--%</strong></div>
+            <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+          </div>
+          <div class="details">
+            <div class="detail"><small>MEDIA TYPE</small><b id="mediaType">IMAGE</b></div>
+            <div class="detail"><small>FILE SIZE</small><b id="mediaSize">--</b></div>
+            <div class="detail"><small>SCAN STATUS</small><b style="color:var(--green)">COMPLETED</b></div>
+            <div class="detail"><small>DETECTION ENGINE</small><b>DEMO UI</b></div>
+          </div>
+          <div class="notice">Demo interface: this result is illustrative, not produced by a trained detection model. Connect your Python/deep-learning API to show genuine predictions. Confidence is not the same as model accuracy.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="bottom" id="how-it-works">
+    <div class="info"><div class="info-icon">01 /</div><b>Upload media</b><p>Select an image or video from your device. A preview is displayed before analysis.</p></div>
+    <div class="info"><div class="info-icon">02 /</div><b>Deep learning analysis</b><p>Your backend model can examine visual patterns and signals associated with synthetic media.</p></div>
+    <div class="info" id="about"><div class="info-icon">03 /</div><b>Review the report</b><p>See the predicted class and confidence score, then interpret the result with care.</p></div>
+  </section>
+</main>
+<footer><div>© 2026 <span>RealSight</span> · Media authenticity research interface</div><div>Built for responsible AI detection</div></footer>
+  <script src="script.js"></script>
 </body>
-
 </html>
